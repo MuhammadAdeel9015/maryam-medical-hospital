@@ -1,0 +1,48 @@
+.env
+.env.*
+!.env.example
+staging.env
+node_modules/
+
+# Local logs, temporary files, and generated output
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*.orig
+*~
+coverage/
+dist/
+.cache/
+.tmp/
+.vercel/
+
+# Credentials, private keys, and local package-manager configuration
+.npmrc
+.netrc
+.pgpass
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+
+# Common OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.history/
+.vscode/*.log
+# Local VS Code task definitions may contain machine-specific credentials.
+.vscode/tasks.json

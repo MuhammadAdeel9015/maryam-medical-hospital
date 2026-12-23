@@ -1,0 +1,1054 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maryam Medical Hospital | Management System</title>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --primary:#167d79;
+  --primary-dark:#105d5a;
+  --bg:#f4f7fa;
+  --text:#1c2938;
+  --muted:#8492a6;
+  --border:#e8edf2;
+  --white:#fff;
+}
+
+* {box-sizing:border-box;margin:0;padding:0}
+
+body {
+  font-family:Inter,Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+
+button,input,select {font:inherit}
+button {cursor:pointer}
+
+.login-screen {
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:20px;
+  background:linear-gradient(135deg,#e6f5f3,#f3f7fb);
+}
+
+.login-card {
+  background:white;
+  padding:42px;
+  border-radius:20px;
+  width:100%;
+  max-width:420px;
+  box-shadow:0 15px 60px #123a4015;
+}
+
+.logo {
+  width:55px;height:55px;
+  background:#e2f4f1;
+  color:var(--primary);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:16px;
+  font-size:27px;
+  margin-bottom:20px;
+}
+
+.login-card h1 {font-size:25px;margin-bottom:8px}
+.muted {color:var(--muted);font-size:13px;line-height:1.7}
+
+.field {margin-top:19px}
+.field label {display:block;font-size:12px;font-weight:700;margin-bottom:8px}
+
+input,select {
+  width:100%;
+  padding:12px 13px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  outline:none;
+  background:white;
+  color:var(--text);
+  min-width:0;
+}
+
+input:focus,select:focus {border-color:var(--primary)}
+
+.btn {
+  border:0;
+  padding:11px 17px;
+  border-radius:9px;
+  background:var(--primary);
+  color:white;
+  font-weight:600;
+  font-size:13px;
+}
+
+.btn:hover {background:var(--primary-dark)}
+.btn:disabled {opacity:.5;cursor:not-allowed}
+.btn-light {background:#e8f4f2;color:var(--primary)}
+.btn-danger {background:#fff0f0;color:#d64c4c}
+
+.login-btn {width:100%;margin-top:25px;padding:14px}
+
+.error {
+  background:#fff0f0;color:#c03939;
+  padding:11px;border-radius:8px;
+  margin-top:15px;font-size:13px;
+}
+
+.layout {display:flex;min-height:100vh}
+
+.sidebar {
+  width:250px;
+  background:#fff;
+  border-right:1px solid var(--border);
+  padding:25px 16px;
+  position:fixed;
+  height:100vh;
+  overflow:auto;
+  z-index:10;
+}
+
+.brand {display:flex;align-items:center;gap:12px;padding:0 10px 30px}
+.brand-icon {
+  width:43px;height:43px;border-radius:12px;
+  background:#e2f4f1;color:var(--primary);
+  display:grid;place-items:center;font-size:23px;
+}
+.brand h3 {font-size:15px}
+.brand small {font-size:10px;color:var(--muted)}
+
+.nav-label {
+  font-size:10px;font-weight:800;
+  color:#a0aab7;padding:12px 12px 8px;
+  letter-spacing:1px;
+}
+
+.nav-item {
+  display:flex;align-items:center;gap:12px;
+  padding:12px;border-radius:9px;
+  color:#647386;font-size:13px;
+  font-weight:600;margin-bottom:4px;
+  border:0;background:none;width:100%;
+  text-align:left;
+}
+
+.nav-item:hover,.nav-item.active {
+  background:#eaf5f3;color:var(--primary);
+}
+
+.nav-icon {font-size:17px;width:22px;text-align:center}
+
+.sidebar-bottom {
+  border-top:1px solid var(--border);
+  padding:18px 10px;margin-top:25px;
+}
+
+.main {margin-left:250px;width:calc(100% - 250px);min-width:0}
+
+.topbar {
+  height:75px;background:white;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;
+  justify-content:space-between;
+  padding:0 30px;
+  position:sticky;top:0;z-index:5;
+}
+
+.topbar h3 {font-size:16px}
+.top-user {font-size:12px;color:var(--muted)}
+
+.content {padding:30px;max-width:1500px;margin:auto}
+
+.page-heading {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:15px;margin-bottom:25px;
+}
+
+.page-heading h1 {font-size:24px}
+.page-heading p {color:var(--muted);font-size:12px;margin-top:7px}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:18px;
+  margin-bottom:25px;
+}
+
+.stat-card,.panel {
+  background:white;border:1px solid var(--border);
+  border-radius:13px;padding:20px;
+}
+
+.stat-card .stat-icon {
+  width:40px;height:40px;
+  background:#eaf5f3;color:var(--primary);
+  display:grid;place-items:center;
+  border-radius:11px;font-size:20px;
+  margin-bottom:15px;
+}
+
+.stat-card small {color:var(--muted);font-size:12px}
+.stat-card h2 {font-size:25px;margin-top:7px}
+
+.panel {margin-bottom:20px}
+.panel-header {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:10px;
+  margin-bottom:18px;
+}
+.panel-header h3 {font-size:15px}
+
+.table-wrap {overflow-x:auto}
+table {width:100%;border-collapse:collapse;min-width:600px}
+th {
+  text-align:left;padding:13px;
+  font-size:11px;color:#8996a6;
+  background:#f8fafb;font-weight:700;
+}
+td {
+  padding:14px 13px;
+  border-bottom:1px solid #eff2f5;
+  font-size:12px;
+}
+.status {
+  padding:6px 10px;border-radius:20px;
+  font-size:10px;font-weight:700;
+  background:#eaf5f0;color:#20845b;
+  display:inline-block;
+}
+.status.cancelled {background:#fff0f0;color:#c84b4b}
+.status.low {background:#fff5e7;color:#c57b1d}
+
+.form-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:15px;
+}
+
+.form-group label {
+  display:block;font-size:11px;
+  font-weight:700;margin-bottom:7px;
+}
+
+.form-actions {margin-top:18px;display:flex;gap:10px}
+
+.search {max-width:300px}
+
+.notice {
+  padding:13px 15px;
+  border-radius:9px;
+  background:#eaf5f3;
+  color:#176e68;
+  font-size:12px;
+  margin-bottom:15px;
+}
+
+.empty {padding:35px;text-align:center;color:var(--muted);font-size:13px}
+.loading {padding:40px;text-align:center;color:var(--muted)}
+
+.mobile-menu {display:none}
+
+@media(max-width:1000px) {
+  .grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:700px) {
+  .sidebar {display:none}
+  .main {margin-left:0;width:100%}
+  .content {padding:18px}
+  .topbar {padding:0 17px}
+  .mobile-menu {display:block}
+  .grid {gap:10px}
+  .stat-card {padding:14px}
+  .stat-card h2 {font-size:21px}
+  .page-heading h1 {font-size:20px}
+  .form-grid {grid-template-columns:1fr}
+  .login-card {padding:28px}
+}
+
+.mobile-nav {
+  display:none;background:white;padding:10px;
+  border-bottom:1px solid var(--border);
+  gap:5px;overflow-x:auto;
+}
+.mobile-nav button {
+  border:0;background:#eef4f4;padding:9px 12px;
+  border-radius:8px;white-space:nowrap;font-size:11px;
+}
+@media(max-width:700px) {.mobile-nav {display:flex}}
+</style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const {useState,useEffect} = React;
+
+const API = "/api";
+
+const menu = [
+  {id:"dashboard",name:"Dashboard",icon:"▦",roles:["Admin","Doctor","Receptionist","Pharmacy Staff"]},
+  {id:"patients",name:"Patients",icon:"♙",roles:["Admin","Doctor","Receptionist"]},
+  {id:"doctors",name:"Doctors",icon:"⚕",roles:["Admin","Doctor","Receptionist"]},
+  {id:"appointments",name:"Appointments",icon:"▣",roles:["Admin","Doctor","Receptionist"]},
+  {id:"tokens",name:"Token Queue",icon:"№",roles:["Admin","Doctor","Receptionist"]},
+  {id:"pharmacy",name:"Pharmacy",icon:"✚",roles:["Admin","Pharmacy Staff"]},
+  {id:"inventory",name:"Medicine Inventory",icon:"▧",roles:["Admin","Pharmacy Staff"]},
+  {id:"sales",name:"Medicine Sales",icon:"▤",roles:["Admin","Pharmacy Staff"]},
+  {id:"billing",name:"Billing",icon:"＄",roles:["Admin","Receptionist"]},
+  {id:"users",name:"User Management",icon:"♧",roles:["Admin"]},
+  {id:"reports",name:"Reports",icon:"▥",roles:["Admin"]},
+  {id:"access",name:"Access Control",icon:"◇",roles:["Admin"]}
+];
+
+function App() {
+  const [token,setToken] = useState(localStorage.getItem("mmh_token") || "");
+  const [user,setUser] = useState(JSON.parse(localStorage.getItem("mmh_user") || "null"));
+  const [page,setPage] = useState("dashboard");
+  const [mobile,setMobile] = useState(false);
+
+  const [data,setData] = useState({});
+  const [loading,setLoading] = useState(false);
+  const [message,setMessage] = useState("");
+  const [error,setError] = useState("");
+
+  const [search,setSearch] = useState("");
+
+  async function api(path,method="GET",body=null) {
+    const response = await fetch(API+path,{
+      method,
+      headers:{
+        "Content-Type":"application/json",
+        ...(token ? {Authorization:"Bearer "+token}: {})
+      },
+      ...(body ? {body:JSON.stringify(body)}:{})
+    });
+
+    const result = await response.json().catch(()=>({message:"Invalid server response"}));
+
+    if(!response.ok) throw new Error(result.message || "Request failed");
+    return result;
+  }
+
+  function notify(text) {
+    setMessage(text);
+    setError("");
+    setTimeout(()=>setMessage(""),4000);
+  }
+
+  async function login(username,password) {
+    const result = await api("/auth/login","POST",{username,password});
+    localStorage.setItem("mmh_token",result.token);
+    localStorage.setItem("mmh_user",JSON.stringify(result.user));
+    setToken(result.token);
+    setUser(result.user);
+    setPage("dashboard");
+  }
+
+  function logout() {
+    localStorage.removeItem("mmh_token");
+    localStorage.removeItem("mmh_user");
+    setToken("");
+    setUser(null);
+    setData({});
+  }
+
+  async function load() {
+    if(!token || !user) return;
+    setLoading(true);
+    setError("");
+
+    try {
+      let result={};
+
+      if(page==="dashboard") {
+        result.dashboard=await api("/dashboard");
+      }
+      if(page==="patients") {
+        result.patients=await api("/patients?search="+encodeURIComponent(search));
+      }
+      if(page==="doctors") {
+        result.doctors=await api("/doctors");
+      }
+      if(page==="appointments") {
+        result.appointments=await api("/appointments");
+        result.patients=await api("/patients");
+        result.doctors=await api("/doctors");
+      }
+      if(page==="tokens") {
+        result.appointments=await api("/tokens");
+      }
+      if(page==="pharmacy") {
+        result.medicines=await api("/medicines");
+      }
+      if(page==="inventory") {
+        result.medicines=await api("/inventory");
+      }
+      if(page==="sales") {
+        result.medicines=await api("/medicines");
+        result.patients=await api("/patients");
+        result.sales=await api("/sales");
+      }
+      if(page==="billing") {
+        result.appointments=await api("/appointments");
+        result.invoices=await api("/invoices");
+      }
+      if(page==="users") {
+        result.users=await api("/users");
+        result.doctors=await api("/doctors");
+      }
+      if(page==="reports") {
+        result.report=await api("/reports");
+      }
+      if(page==="access") {
+        result.permissions=await api("/permissions");
+      }
+
+      setData(result);
+    } catch(e) {
+      setError(e.message);
+      if(e.message.toLowerCase().includes("token") ||
+         e.message.toLowerCase().includes("authentication")) logout();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(()=>{load()},[token,page,search]);
+
+  if(!token || !user) {
+    return <Login onLogin={login}/>;
+  }
+
+  const visibleMenu=menu.filter(m=>m.roles.includes(user.role));
+
+  return (
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-icon">✚</div>
+          <div>
+            <h3>Maryam Medical</h3>
+            <small>HOSPITAL MANAGEMENT</small>
+          </div>
+        </div>
+
+        <div className="nav-label">MAIN MENU</div>
+
+        {visibleMenu.map(item=>(
+          <button key={item.id}
+            className={"nav-item "+(page===item.id?"active":"")}
+            onClick={()=>{setPage(item.id);setMobile(false);setSearch("");}}>
+            <span className="nav-icon">{item.icon}</span>{item.name}
+          </button>
+        ))}
+
+        <div className="sidebar-bottom">
+          <div style={{fontSize:12,fontWeight:700}}>{user.username}</div>
+          <div className="muted">{user.role}</div>
+          <button className="btn btn-light" style={{width:"100%",marginTop:15}}
+            onClick={logout}>Sign Out</button>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <div>
+            <button className="btn btn-light mobile-menu"
+              onClick={()=>setMobile(!mobile)}>☰</button>
+            <h3>Maryam Medical Hospital</h3>
+          </div>
+          <div className="top-user">{user.username} · {user.role}</div>
+        </header>
+
+        {mobile && (
+          <div className="mobile-nav">
+            {visibleMenu.map(m=><button key={m.id} onClick={()=>{setPage(m.id);setMobile(false)}}>{m.name}</button>)}
+            <button onClick={logout}>Logout</button>
+          </div>
+        )}
+
+        <section className="content">
+          {message && <div className="notice">{message}</div>}
+          {error && <div className="error">{error}</div>}
+          {loading ? <div className="loading">Loading hospital data...</div> :
+            <Page page={page} data={data} api={api} reload={load}
+              notify={notify} search={search} setSearch={setSearch}
+              role={user.role}/>}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function Login({onLogin}) {
+  const [username,setUsername]=useState("");
+  const [password,setPassword]=useState("");
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);setError("");
+    try {await onLogin(username,password)}
+    catch(err){setError(err.message)}
+    finally{setBusy(false)}
+  }
+
+  return (
+    <div className="login-screen">
+      <div className="login-card">
+        <div className="logo">✚</div>
+        <h1>Maryam Medical Hospital</h1>
+        <p className="muted">Hospital Management System · Secure Staff Login</p>
+        <form onSubmit={submit}>
+          <div className="field">
+            <label>USERNAME</label>
+            <input value={username} onChange={e=>setUsername(e.target.value)}
+              placeholder="Enter your username" required/>
+          </div>
+          <div className="field">
+            <label>PASSWORD</label>
+            <input type="password" value={password}
+              onChange={e=>setPassword(e.target.value)}
+              placeholder="Enter your password" required/>
+          </div>
+          {error && <div className="error">{error}</div>}
+          <button className="btn login-btn" disabled={busy}>
+            {busy?"Signing in...":"Sign In →"}
+          </button>
+        </form>
+        <p className="muted" style={{marginTop:20,textAlign:"center"}}>
+          Authorized hospital staff only
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Page({page,data,api,reload,notify,search,setSearch,role}) {
+  switch(page) {
+    case "dashboard": return <Dashboard data={data.dashboard}/>;
+    case "patients": return <Patients data={data.patients||[]} api={api} reload={reload} search={search} setSearch={setSearch} notify={notify}/>;
+    case "doctors": return <Doctors data={data.doctors||[]} api={api} reload={reload} notify={notify} role={role}/>;
+    case "appointments": return <Appointments data={data} api={api} reload={reload} notify={notify} role={role}/>;
+    case "tokens": return <Tokens data={data.appointments||[]}/>;
+    case "pharmacy": return <Pharmacy data={data.medicines||[]} api={api} reload={reload} notify={notify}/>;
+    case "inventory": return <Inventory data={data.medicines||[]} api={api} reload={reload} notify={notify}/>;
+    case "sales": return <Sales data={data} api={api} reload={reload} notify={notify}/>;
+    case "billing": return <Billing data={data} api={api} reload={reload} notify={notify}/>;
+    case "users": return <Users data={data.users||[]} doctors={data.doctors||[]} api={api} reload={reload} notify={notify}/>;
+    case "reports": return <Reports data={data.report} api={api}/>;
+    case "access": return <AccessControl data={data.permissions||{}}/>;
+    default:return <div className="panel">Page not found</div>;
+  }
+}
+
+function Heading({title,subtitle,children}) {
+  return <div className="page-heading"><div><h1>{title}</h1><p>{subtitle}</p></div>{children}</div>;
+}
+
+function Dashboard({data}) {
+  if(!data)return <div className="loading">Loading dashboard...</div>;
+
+  const stats=[
+    ["♙","Total Patients",data.totalPatients],
+    ["⚕","Doctors",data.totalDoctors],
+    ["▣","Today's Appointments",data.todayAppointments],
+    ["✚","Medicines",data.totalMedicines]
+  ];
+
+  return <>
+    <Heading title="Dashboard" subtitle="Hospital overview and daily operations"/>
+    <div className="grid">
+      {stats.map(s=><div className="stat-card" key={s[1]}>
+        <div className="stat-icon">{s[0]}</div>
+        <small>{s[1]}</small><h2>{s[2]}</h2>
+      </div>)}
+    </div>
+    <div className="grid">
+      <div className="stat-card"><small>Total Appointments</small><h2>{data.totalAppointments}</h2></div>
+      <div className="stat-card"><small>Low Stock Medicines</small><h2>{data.lowStock}</h2></div>
+      <div className="stat-card"><small>Medicine Sales</small><h2>Rs. {data.totalSales}</h2></div>
+      <div className="stat-card"><small>Invoices Generated</small><h2>{data.totalInvoices}</h2></div>
+    </div>
+    <div className="panel">
+      <div className="panel-header"><h3>Today's Appointments</h3></div>
+      <AppointmentTable rows={data.todayAppointmentsList||[]}/>
+    </div>
+  </>;
+}
+
+function Patients({data,api,reload,search,setSearch,notify}) {
+  const [form,setForm]=useState(false);
+  const [edit,setEdit]=useState(null);
+  const [f,setF]=useState({name:"",phone:"",gender:"Male",dob:"",address:""});
+
+  function startEdit(p) {
+    setEdit(p.id);
+    setF({name:p.name,phone:p.phone,gender:p.gender,dob:p.dob||"",address:p.address||""});
+    setForm(true);
+  }
+
+  async function save(e) {
+    e.preventDefault();
+    try {
+      if(edit) await api("/patients/"+edit,"PUT",f);
+      else await api("/patients","POST",f);
+      setForm(false);setEdit(null);
+      setF({name:"",phone:"",gender:"Male",dob:"",address:""});
+      notify(edit?"Patient updated":"Patient registered");
+      reload();
+    } catch(e){notify(e.message)}
+  }
+
+  return <>
+    <Heading title="Patient Management" subtitle="Register, search and maintain patient records">
+      <button className="btn" onClick={()=>{setEdit(null);setForm(!form)}}>+ Add Patient</button>
+    </Heading>
+    {form && <div className="panel">
+      <div className="panel-header"><h3>{edit?"Update Patient":"New Patient Registration"}</h3></div>
+      <form onSubmit={save}>
+        <div className="form-grid">
+          <Field label="Patient Name"><input required value={f.name} onChange={e=>setF({...f,name:e.target.value})}/></Field>
+          <Field label="Phone Number"><input required value={f.phone} onChange={e=>setF({...f,phone:e.target.value})}/></Field>
+          <Field label="Gender"><select value={f.gender} onChange={e=>setF({...f,gender:e.target.value})}><option>Male</option><option>Female</option><option>Other</option></select></Field>
+          <Field label="Date of Birth"><input type="date" value={f.dob} onChange={e=>setF({...f,dob:e.target.value})}/></Field>
+          <Field label="Address"><input value={f.address} onChange={e=>setF({...f,address:e.target.value})}/></Field>
+        </div>
+        <div className="form-actions"><button className="btn">Save Patient</button><button type="button" className="btn btn-light" onClick={()=>setForm(false)}>Cancel</button></div>
+      </form>
+    </div>}
+    <div className="panel">
+      <div className="panel-header"><h3>Patient Records ({data.length})</h3>
+        <input className="search" placeholder="Search name, phone or ID..." value={search} onChange={e=>setSearch(e.target.value)}/>
+      </div>
+      <div className="table-wrap"><table><thead><tr><th>ID</th><th>Patient</th><th>Phone</th><th>Gender</th><th>Address</th><th>Action</th></tr></thead>
+        <tbody>{data.map(p=><tr key={p.id}><td>{p.id}</td><td><b>{p.name}</b></td><td>{p.phone}</td><td>{p.gender}</td><td>{p.address}</td><td><button className="btn btn-light" onClick={()=>startEdit(p)}>Edit</button></td></tr>)}</tbody>
+      </table></div>
+      {!data.length&&<div className="empty">No patients found.</div>}
+    </div>
+  </>;
+}
+
+function Doctors({data,api,reload,notify,role}) {
+  const [form,setForm]=useState(false);
+  const [f,setF]=useState({name:"",specialization:"",fee:""});
+  const dayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  async function addDoctor(e) {
+    e.preventDefault();
+    try {
+      await api("/doctors","POST",f);
+      setF({name:"",specialization:"",fee:""});
+      setForm(false);
+      notify("Doctor added to the directory");
+      reload();
+    } catch(error) {notify(error.message)}
+  }
+  async function toggleDoctor(doctor) {
+    if(!confirm((doctor.active?"Deactivate ":"Activate ")+doctor.name+"?"))return;
+    try {
+      await api("/doctors/"+doctor.id,"PUT",{active:!doctor.active});
+      notify("Doctor availability updated");
+      reload();
+    } catch(error) {notify(error.message)}
+  }
+  return <>
+    <Heading title="Doctor Directory" subtitle="Hospital consultants and their availability">
+      {role==="Admin"&&<button className="btn" onClick={()=>setForm(!form)}>{form?"Close":" + Add Doctor"}</button>}
+    </Heading>
+    {form&&<div className="panel"><h3 style={{marginBottom:15}}>Add Doctor</h3>
+      <form onSubmit={addDoctor}><div className="form-grid">
+        <Field label="Doctor Name"><input required value={f.name} onChange={e=>setF({...f,name:e.target.value})}/></Field>
+        <Field label="Specialization"><input required value={f.specialization} onChange={e=>setF({...f,specialization:e.target.value})}/></Field>
+        <Field label="Consultation Fee (optional)"><input type="number" min="0" value={f.fee} onChange={e=>setF({...f,fee:e.target.value})}/></Field>
+      </div><div className="form-actions"><button className="btn">Save Doctor</button></div></form>
+    </div>}
+    <div className="grid">
+      {data.map(d=><div className="panel" key={d.id}>
+        <div className="stat-icon">⚕</div>
+        <h3 style={{fontSize:15,marginBottom:7}}>{d.name}</h3>
+        <p className="muted">{d.specialization} · {d.active?"Active":"Inactive"}</p>
+        <hr style={{border:0,borderTop:"1px solid #eee",margin:"17px 0"}}/>
+        <p className="muted">Availability: {d.start} – {d.end}</p>
+        <p className="muted">Working days: {(d.workingDays||[]).map(day=>dayNames[day]).filter(Boolean).join(", ")}</p>
+        <p className="muted">Daily capacity: {d.limit} patients</p>
+        <p style={{marginTop:12,fontWeight:700,color:"#167d79"}}>Fee: {d.fee==null?"Not configured":"Rs. "+d.fee}</p>
+        {role==="Admin"&&<button className="btn btn-light" style={{marginTop:14}} onClick={()=>toggleDoctor(d)}>{d.active?"Deactivate":"Activate"}</button>}
+      </div>)}
+    </div>
+  </>;
+}
+
+function AppointmentTable({rows,actions}) {
+  return <div className="table-wrap"><table>
+    <thead><tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th>{actions&&<th>Action</th>}</tr></thead>
+    <tbody>{rows.map(a=><tr key={a.id}>
+      <td>#{a.token}</td><td>{a.patientName}</td><td>{a.doctorName}</td><td>{a.date}</td><td>{a.estimatedTime}</td>
+      <td><span className={"status "+(a.status==="Cancelled"?"cancelled":"")}>{a.status}</span></td>
+      {actions&&<td>{actions(a)}</td>}
+    </tr>)}</tbody>
+  </table></div>;
+}
+
+function Tokens({data}) {
+  const [date,setDate]=useState("");
+  const rows=data.filter(a=>!date||a.date===date)
+    .slice().sort((a,b)=>a.date.localeCompare(b.date)||a.token-b.token);
+  return <>
+    <Heading title="Token Queue" subtitle="Daily consultation tokens and estimated waiting times"/>
+    <div className="panel">
+      <div className="panel-header"><h3>Queue ({rows.length})</h3>
+        <input className="search" aria-label="Filter queue by date" type="date" value={date} onChange={e=>setDate(e.target.value)}/>
+      </div>
+      {rows.length?<AppointmentTable rows={rows}/>:<div className="empty">No tokens are available for this date.</div>}
+      <p className="muted" style={{marginTop:12}}>Tokens are assigned per doctor and their configured working days.</p>
+    </div>
+  </>;
+}
+
+function Appointments({data,api,reload,notify,role}) {
+  const [f,setF]=useState({patientId:"",doctorId:"",date:""});
+  const [show,setShow]=useState(false);
+  const doctors=(data.doctors||[]).filter(d=>d.active);
+  const selectedDoctor=doctors.find(d=>d.id===f.doctorId);
+  const dayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+  useEffect(()=>{
+    if(doctors.length&&!doctors.some(d=>d.id===f.doctorId)) {
+      setF(current=>({...current,doctorId:doctors[0].id}));
+    }
+  },[data.doctors,f.doctorId]);
+
+  async function book(e) {
+    e.preventDefault();
+    try {
+      const result=await api("/appointments","POST",f);
+      notify(result.message+" | Token: "+result.appointment.token+" | Time: "+result.appointment.estimatedTime);
+      setShow(false);reload();
+    } catch(e){notify(e.message)}
+  }
+
+  function chooseDoctor(doctorId) {
+    const doctor=doctors.find(d=>d.id===doctorId);
+    const weekday=f.date?new Date(f.date+"T00:00:00Z").getUTCDay():null;
+    if(doctor&&weekday!==null&&!(doctor.workingDays||[]).includes(weekday)) {
+      setF({...f,doctorId,date:""});
+      notify("That date is not a working day for this doctor. Choose one of the listed working days.");
+      return;
+    }
+    setF({...f,doctorId});
+  }
+
+  function chooseDate(date) {
+    const weekday=date?new Date(date+"T00:00:00Z").getUTCDay():null;
+    if(selectedDoctor&&weekday!==null&&!(selectedDoctor.workingDays||[]).includes(weekday)) {
+      setF({...f,date:""});
+      notify("That date is not a working day for this doctor. Choose one of the listed working days.");
+      return;
+    }
+    setF({...f,date});
+  }
+
+  async function cancel(id) {
+    if(!confirm("Cancel this appointment?"))return;
+    try{await api("/appointments/"+id+"/cancel","PATCH");notify("Appointment cancelled");reload()}
+    catch(e){notify(e.message)}
+  }
+
+  async function complete(id) {
+    try{await api("/appointments/"+id+"/complete","PATCH");notify("Appointment completed");reload()}
+    catch(e){notify(e.message)}
+  }
+
+  return <>
+    <Heading title="Appointment Management" subtitle="Booking, token allocation and appointment history">
+      {role!=="Doctor"&&<button className="btn" onClick={()=>setShow(!show)}>+ Book Appointment</button>}
+    </Heading>
+    {show&&<div className="panel"><h3 style={{marginBottom:18}}>New Appointment</h3>
+      <form onSubmit={book}><div className="form-grid">
+        <Field label="Select Patient"><select required value={f.patientId} onChange={e=>setF({...f,patientId:e.target.value})}><option value="">Choose Patient</option>{(data.patients||[]).map(p=><option value={p.id} key={p.id}>{p.name} ({p.id})</option>)}</select></Field>
+        <Field label="Select Doctor"><select required value={f.doctorId} onChange={e=>chooseDoctor(e.target.value)}><option value="">Choose Doctor</option>{doctors.map(d=><option key={d.id} value={d.id}>{d.name} — {d.specialization}</option>)}</select></Field>
+        <Field label="Preferred Date"><input type="date" required min={new Date().toLocaleDateString("en-CA")} value={f.date} onChange={e=>chooseDate(e.target.value)}/></Field>
+      </div><div className="form-actions"><button className="btn">Confirm Booking</button></div></form>
+      {selectedDoctor&&<p className="muted" style={{marginTop:12}}>
+        Doctor timings: {selectedDoctor.start}–{selectedDoctor.end} · Working days: {(selectedDoctor.workingDays||[]).map(day=>dayNames[day]).filter(Boolean).join(", ")} · Maximum {selectedDoctor.limit} patients per day. Choose a listed working day. If the selected day fills before booking, the database reschedules to the next available day and returns the actual date.
+      </p>}
+      {!doctors.length&&<p className="muted" style={{marginTop:12}}>No active doctors are available for booking.</p>}
+    </div>}
+    <div className="panel"><div className="panel-header"><h3>Appointments ({(data.appointments||[]).length})</h3></div>
+      <AppointmentTable rows={data.appointments||[]} actions={a=>
+        a.status==="Booked"&&<div style={{display:"flex",gap:5}}>
+          {role!=="Receptionist"&&<button className="btn btn-light" onClick={()=>complete(a.id)}>Complete</button>}
+          {role!=="Doctor"&&<button className="btn btn-danger" onClick={()=>cancel(a.id)}>Cancel</button>}
+        </div>
+      }/>
+      {!(data.appointments||[]).length&&<div className="empty">No appointments available.</div>}
+    </div>
+  </>;
+}
+
+function Pharmacy({data,api,reload,notify}) {
+  const [f,setF]=useState({name:"",category:"Tablet",price:"",stock:"",threshold:"10"});
+  const [show,setShow]=useState(false);
+
+  async function save(e) {
+    e.preventDefault();
+    try{await api("/medicines","POST",f);notify("Medicine added");setShow(false);reload()}
+    catch(e){notify(e.message)}
+  }
+
+  return <>
+    <Heading title="Pharmacy Inventory" subtitle="Manage medicines, stock and reorder levels">
+      <button className="btn" onClick={()=>setShow(!show)}>+ Add Medicine</button>
+    </Heading>
+    {show&&<div className="panel"><h3 style={{marginBottom:15}}>Add Medicine</h3>
+      <form onSubmit={save}><div className="form-grid">
+        <Field label="Medicine Name"><input required value={f.name} onChange={e=>setF({...f,name:e.target.value})}/></Field>
+        <Field label="Category"><select value={f.category} onChange={e=>setF({...f,category:e.target.value})}><option>Tablet</option><option>Syrup</option><option>Injection</option><option>Capsule</option><option>Other</option></select></Field>
+        <Field label="Unit Price (Rs.)"><input type="number" min="0" required value={f.price} onChange={e=>setF({...f,price:e.target.value})}/></Field>
+        <Field label="Initial Stock"><input type="number" min="0" required value={f.stock} onChange={e=>setF({...f,stock:e.target.value})}/></Field>
+        <Field label="Reorder Threshold"><input type="number" min="0" value={f.threshold} onChange={e=>setF({...f,threshold:e.target.value})}/></Field>
+      </div><div className="form-actions"><button className="btn">Save Medicine</button></div></form>
+    </div>}
+    <div className="panel"><div className="panel-header"><h3>Medicine Catalogue</h3></div>
+      <div className="table-wrap"><table><thead><tr><th>ID</th><th>Medicine</th><th>Category</th><th>Price</th><th>Stock</th><th>Stock Status</th></tr></thead>
+        <tbody>{data.map(m=><tr key={m.id}><td>{m.id}</td><td><b>{m.name}</b></td><td>{m.category}</td><td>Rs. {m.price}</td><td>{m.stock}</td><td><span className={"status "+(m.stock<=m.threshold?"low":"")}>{m.stock<=m.threshold?"Low Stock":"Available"}</span></td></tr>)}</tbody>
+      </table></div>
+    </div>
+  </>;
+}
+
+function Inventory({data,api,reload,notify}) {
+  const [form,setForm]=useState(false);
+  const [editing,setEditing]=useState(null);
+  const empty={name:"",category:"Tablet",price:"",stock:"",threshold:"10"};
+  const [f,setF]=useState(empty);
+  function startEdit(medicine) {
+    setEditing(medicine.id);
+    setF({name:medicine.name,category:medicine.category,price:medicine.price,stock:medicine.stock,threshold:medicine.threshold});
+    setForm(true);
+  }
+  async function save(e) {
+    e.preventDefault();
+    try {
+      await api(editing?"/medicines/"+editing:"/medicines",editing?"PUT":"POST",f);
+      setForm(false);setEditing(null);setF(empty);
+      notify(editing?"Medicine details updated":"Medicine added to inventory");
+      reload();
+    } catch(error) {notify(error.message)}
+  }
+  async function restock(medicine) {
+    const raw=prompt("How many "+medicine.name+" units should be added?");
+    if(raw===null)return;
+    const quantity=Number(raw);
+    if(!Number.isInteger(quantity)||quantity<=0) {
+      notify("Enter a positive whole-number restock quantity");
+      return;
+    }
+    try {
+      await api("/inventory/adjustments","POST",{medicineId:medicine.id,quantity});
+      notify(medicine.name+" stock increased by "+quantity);
+      reload();
+    } catch(error) {notify(error.message)}
+  }
+  return <>
+    <Heading title="Medicine Inventory" subtitle="Edit medicine details and record stock replenishment">
+      <button className="btn" onClick={()=>{setForm(!form);setEditing(null);setF(empty)}}>{form?"Close":" + Add Medicine"}</button>
+    </Heading>
+    {form&&<div className="panel"><h3 style={{marginBottom:15}}>{editing?"Edit Medicine":"New Medicine"}</h3>
+      <form onSubmit={save}><div className="form-grid">
+        <Field label="Medicine Name"><input required value={f.name} onChange={e=>setF({...f,name:e.target.value})}/></Field>
+        <Field label="Category"><select value={f.category} onChange={e=>setF({...f,category:e.target.value})}><option>Tablet</option><option>Syrup</option><option>Injection</option><option>Capsule</option><option>Other</option></select></Field>
+        <Field label="Unit Price (Rs.)"><input type="number" min="0" step="0.01" required value={f.price} onChange={e=>setF({...f,price:e.target.value})}/></Field>
+        <Field label="Available Stock"><input type="number" min="0" step="1" required value={f.stock} onChange={e=>setF({...f,stock:e.target.value})}/></Field>
+        <Field label="Low-stock Threshold"><input type="number" min="0" step="1" required value={f.threshold} onChange={e=>setF({...f,threshold:e.target.value})}/></Field>
+      </div><div className="form-actions"><button className="btn">Save Medicine</button><button type="button" className="btn btn-light" onClick={()=>{setForm(false);setEditing(null)}}>Cancel</button></div></form>
+    </div>}
+    <div className="panel"><div className="panel-header"><h3>Stock Register ({data.length})</h3></div>
+      <div className="table-wrap"><table><thead><tr><th>Medicine</th><th>Category</th><th>Unit Price</th><th>On Hand</th><th>Threshold</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>{data.map(m=><tr key={m.id}><td><b>{m.name}</b></td><td>{m.category}</td><td>Rs. {m.price}</td><td>{m.stock}</td><td>{m.threshold}</td><td><span className={"status "+(m.stock<=m.threshold?"low":"")}>{m.stock<=m.threshold?"Low Stock":"Available"}</span></td><td><div style={{display:"flex",gap:6}}><button className="btn btn-light" onClick={()=>startEdit(m)}>Edit</button><button className="btn btn-light" onClick={()=>restock(m)}>Restock</button></div></td></tr>)}</tbody></table></div>
+      {!data.length&&<div className="empty">No medicines in inventory.</div>}
+    </div>
+  </>;
+}
+
+function Sales({data,api,reload,notify}) {
+  const [f,setF]=useState({patientId:"",medicineId:"",quantity:1});
+  async function sell(e) {
+    e.preventDefault();
+    try{const s=await api("/sales","POST",f);notify("Sale recorded. Total Rs. "+s.amount);reload()}
+    catch(e){notify(e.message)}
+  }
+
+  const medicine=(data.medicines||[]).find(m=>m.id===f.medicineId);
+
+  return <>
+    <Heading title="Medicine Sales" subtitle="Record sales and automatically update inventory"/>
+    <div className="panel"><h3 style={{marginBottom:18}}>New Medicine Sale</h3>
+      <form onSubmit={sell}><div className="form-grid">
+        <Field label="Patient"><select required value={f.patientId} onChange={e=>setF({...f,patientId:e.target.value})}><option value="">Select Patient</option>{(data.patients||[]).map(p=><option value={p.id} key={p.id}>{p.name} ({p.id})</option>)}</select></Field>
+        <Field label="Medicine"><select required value={f.medicineId} onChange={e=>setF({...f,medicineId:e.target.value})}><option value="">Select Medicine</option>{(data.medicines||[]).map(m=><option key={m.id} value={m.id}>{m.name} · Stock {m.stock}</option>)}</select></Field>
+        <Field label="Quantity"><input type="number" min="1" required value={f.quantity} onChange={e=>setF({...f,quantity:e.target.value})}/></Field>
+      </div>
+      <div className="notice" style={{marginTop:15}}>Estimated total: Rs. {medicine?medicine.price*Number(f.quantity):0}</div>
+      <button className="btn">Record Sale</button></form>
+    </div>
+    <div className="panel"><div className="panel-header"><h3>Recent Sales ({(data.sales||[]).length})</h3></div>
+      <div className="table-wrap"><table><thead><tr><th>Sale</th><th>Patient</th><th>Medicine</th><th>Quantity</th><th>Amount</th><th>Date</th></tr></thead>
+      <tbody>{(data.sales||[]).slice().reverse().map(s=><tr key={s.id}><td>{s.id}</td><td>{s.patientName}</td><td>{s.medicineName}</td><td>{s.quantity}</td><td>Rs. {s.amount}</td><td>{new Date(s.date).toLocaleString()}</td></tr>)}</tbody></table></div>
+      {!(data.sales||[]).length&&<div className="empty">No medicine sales have been recorded.</div>}
+    </div>
+  </>;
+}
+
+function Billing({data,api,reload,notify}) {
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, character => ({
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      "\"":"&quot;",
+      "'":"&#39;"
+    }[character]));
+  }
+
+  async function generate(id) {
+    try{const invoice=await api("/invoices","POST",{appointmentId:id});notify("Invoice generated. Total Rs. "+invoice.total);reload()}
+    catch(e){notify(e.message)}
+  }
+
+  function printInvoice(i) {
+    const w=window.open("","_blank");
+    if(!w){notify("Please allow popups to print invoices");return}
+    w.document.write(`<html><head><title>Hospital Invoice</title></head><body style="font-family:Arial;padding:35px">
+      <h1>Maryam Medical Hospital</h1><h3>Patient Invoice</h3><hr>
+      <p>Invoice: ${escapeHtml(i.id)}</p><p>Patient: ${escapeHtml(i.patientName)}</p><p>Date: ${escapeHtml(new Date(i.date).toLocaleString())}</p><hr>
+      <p>Consultation Fee: ${i.consultationFee==null?"Not configured":"Rs. "+escapeHtml(i.consultationFee)}</p>
+      <p>Medicine Charges: Rs. ${escapeHtml(i.medicineCharges)}</p><h2>Total: ${i.total==null?"Pending":"Rs. "+escapeHtml(i.total)}</h2>
+      <hr><p>Thank you for visiting Maryam Medical Hospital.</p><script>window.print()<\/script></body></html>`);
+    w.document.close();
+  }
+
+  const invoices=data.invoices||[];
+  const invoiced=invoices.map(i=>i.appointmentId);
+
+  return <>
+    <Heading title="Billing & Invoices" subtitle="Generate and print patient invoices"/>
+    <div className="panel"><div className="panel-header"><h3>Completed Appointments</h3></div>
+      <div className="table-wrap"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Consultation Fee</th><th>Invoice</th></tr></thead>
+        <tbody>{(data.appointments||[]).filter(a=>a.status==="Completed").map(a=><tr key={a.id}>
+          <td>{a.patientName}</td><td>{a.doctorName}</td><td>{a.date}</td><td>{a.consultationFee==null?"Not configured":"Rs. "+a.consultationFee}</td>
+          <td>{invoiced.includes(a.id)?"Generated":a.consultationFee==null?"Fee not configured":<button className="btn" onClick={()=>generate(a.id)}>Generate Invoice</button>}</td>
+        </tr>)}</tbody></table></div>
+    </div>
+    <div className="panel"><div className="panel-header"><h3>Invoice History</h3></div>
+      <div className="table-wrap"><table><thead><tr><th>Invoice ID</th><th>Patient</th><th>Date</th><th>Consultation</th><th>Medicine</th><th>Total</th><th>Print</th></tr></thead>
+      <tbody>{invoices.map(i=><tr key={i.id}><td>{i.id}</td><td>{i.patientName}</td><td>{new Date(i.date).toLocaleDateString()}</td><td>{i.consultationFee==null?"Not configured":i.consultationFee}</td><td>{i.medicineCharges}</td><td><b>{i.total==null?"Pending":"Rs. "+i.total}</b></td><td><button className="btn btn-light" onClick={()=>printInvoice(i)}>Print</button></td></tr>)}</tbody></table></div>
+    </div>
+  </>;
+}
+
+function Users({data,doctors,api,reload,notify}) {
+  const [f,setF]=useState({username:"",password:"",role:"Receptionist",doctorId:""});
+  const activeDoctors=(doctors||[]).filter(d=>d.active);
+  useEffect(()=>{
+    if(activeDoctors.length&&!activeDoctors.some(d=>d.id===f.doctorId)) {
+      setF(current=>({...current,doctorId:activeDoctors[0].id}));
+    }
+  },[doctors,f.doctorId]);
+
+  async function create(e) {
+    e.preventDefault();
+    try{await api("/users","POST",f);notify("User created successfully");setF({...f,username:"",password:""});reload()}
+    catch(e){notify(e.message)}
+  }
+  async function toggle(u) {
+    try{await api("/users/"+u.id+"/status","PATCH",{active:!u.active});notify("User status updated");reload()}
+    catch(e){notify(e.message)}
+  }
+
+  return <>
+    <Heading title="User Management" subtitle="Create staff accounts and manage permissions"/>
+    <div className="panel"><h3 style={{marginBottom:18}}>Create Staff Account</h3>
+      <form onSubmit={create}><div className="form-grid">
+        <Field label="Username"><input required value={f.username} onChange={e=>setF({...f,username:e.target.value})}/></Field>
+        <Field label="Password (minimum 8 characters)"><input type="password" minLength="8" required value={f.password} onChange={e=>setF({...f,password:e.target.value})}/></Field>
+        <Field label="Role"><select value={f.role} onChange={e=>setF({...f,role:e.target.value})}><option>Admin</option><option>Doctor</option><option>Receptionist</option><option>Pharmacy Staff</option></select></Field>
+        {f.role==="Doctor"&&<Field label="Doctor Profile"><select required value={f.doctorId} onChange={e=>setF({...f,doctorId:e.target.value})}><option value="">Choose Doctor</option>{activeDoctors.map(d=><option key={d.id} value={d.id}>{d.name} — {d.specialization}</option>)}</select></Field>}
+      </div><div className="form-actions"><button className="btn">Create Account</button></div></form>
+    </div>
+    <div className="panel"><h3 style={{marginBottom:15}}>Staff Accounts</h3>
+      <div className="table-wrap"><table><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>{data.map(u=><tr key={u.id}><td>{u.username}</td><td>{u.role}</td><td>{u.active?"Active":"Inactive"}</td><td><button className="btn btn-light" onClick={()=>toggle(u)}>{u.active?"Deactivate":"Activate"}</button></td></tr>)}</tbody></table></div>
+    </div>
+  </>;
+}
+
+function Reports({data,api}) {
+  const [report,setReport]=useState(data||null);
+  const [from,setFrom]=useState("");
+  const [to,setTo]=useState("");
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState("");
+  useEffect(()=>{setReport(data||null)},[data]);
+  async function runReport(e) {
+    e.preventDefault();
+    setLoading(true);setError("");
+    try {
+      const query=new URLSearchParams();
+      if(from)query.set("from",from);
+      if(to)query.set("to",to);
+      setReport(await api("/reports"+(query.toString()?"?"+query.toString():"")));
+    } catch(err) {setError(err.message)}
+    finally {setLoading(false)}
+  }
+  return <>
+    <Heading title="Reports" subtitle="Operational summary for the selected date range"/>
+    <div className="panel"><form onSubmit={runReport}>
+      <div className="form-grid">
+        <Field label="From"><input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></Field>
+        <Field label="To"><input type="date" value={to} min={from||undefined} onChange={e=>setTo(e.target.value)}/></Field>
+      </div>
+      <div className="form-actions"><button className="btn" disabled={loading}>{loading?"Loading...":"Run Report"}</button></div>
+    </form>{error&&<div className="error">{error}</div>}</div>
+    {!report&&!loading&&<div className="empty">No report data is available.</div>}
+    {report&&<><div className="grid">
+      {[["Appointments",report.appointmentCount],["Completed",report.completedAppointments],["Cancelled",report.cancelledAppointments],["Patients",report.patientCount],["Medicine Sales","Rs. "+report.medicineSales],["Invoice Total","Rs. "+report.invoiceTotal]].map(item=><div className="stat-card" key={item[0]}><small>{item[0]}</small><h2>{item[1]}</h2></div>)}
+    </div><div className="panel"><div className="panel-header"><h3>Low-stock Alerts ({report.lowStock.length})</h3></div>
+      {report.lowStock.length?<div className="table-wrap"><table><thead><tr><th>Medicine</th><th>Available</th><th>Threshold</th></tr></thead><tbody>{report.lowStock.map(m=><tr key={m.id}><td>{m.name}</td><td>{m.stock}</td><td>{m.threshold}</td></tr>)}</tbody></table></div>:<div className="empty">No low-stock medicines.</div>}
+    </div></>}
+  </>;
+}
+
+function AccessControl({data}) {
+  const roles=Object.keys(data);
+  const modules=Array.from(new Set(roles.reduce((all,role)=>all.concat(data[role]),[])));
+  return <>
+    <Heading title="Role-Based Access Control" subtitle="Read-only overview of module permissions by staff role"/>
+    <div className="panel"><div className="table-wrap"><table><thead><tr><th>Module</th>{roles.map(role=><th key={role}>{role}</th>)}</tr></thead>
+      <tbody>{modules.map(module=><tr key={module}><td style={{textTransform:"capitalize"}}><b>{module}</b></td>{roles.map(role=><td key={role}>{data[role].includes(module)?"Allowed":"—"}</td>)}</tr>)}</tbody>
+    </table></div></div>
+    <div className="notice">Access rules are enforced by the API. This screen documents the configured permissions and does not change them.</div>
+  </>;
+}
+
+function Field({label,children}) {
+  return <div className="form-group"><label>{label}</label>{children}</div>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
