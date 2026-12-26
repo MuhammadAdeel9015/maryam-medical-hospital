@@ -336,22 +336,4 @@ GRANT EXECUTE ON FUNCTION public.book_appointment(uuid, uuid, date, text) TO ser
 GRANT EXECUTE ON FUNCTION public.change_appointment_status(uuid, text, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.create_appointment_invoice(uuid, text) TO service_role;
 
-INSERT INTO public.doctors (
-  legacy_id, name, specialization, start_time, end_time,
-  consultation_fee, working_days, active
-) VALUES
-  ('D001', 'Dr. Abdur Rauf', 'Medical Specialist',
-   TIME '09:30', TIME '14:00', NULL, ARRAY[0,1,2,3,4,6]::smallint[], true),
-  ('D002', 'Dr. Mujahid', 'Child Specialist',
-   TIME '09:30', TIME '14:00', NULL, ARRAY[0,1,2,3,4,6]::smallint[], true),
-  ('D003', 'Dr. Semab Sarfraz', 'Gynecologist',
-   TIME '14:00', TIME '18:00', NULL, ARRAY[1,2]::smallint[], true)
-ON CONFLICT (legacy_id) DO UPDATE
-SET name = EXCLUDED.name,
-    specialization = EXCLUDED.specialization,
-    start_time = EXCLUDED.start_time,
-    end_time = EXCLUDED.end_time,
-    working_days = EXCLUDED.working_days,
-    updated_at = now();
-
 COMMIT;

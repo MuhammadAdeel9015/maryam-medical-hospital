@@ -6,8 +6,8 @@ const test = require("node:test");
 
 const root = path.join(__dirname, "..");
 
-function loadWith(environment) {
-  return spawnSync(process.execPath, ["-e", "require('./supabase.js')"], {
+function loadWith(environment, source = "require('./supabase.js')") {
+  return spawnSync(process.execPath, ["-e", source], {
     cwd: root,
     env: environment,
     encoding: "utf8"
@@ -38,4 +38,18 @@ test("staging refuses to start without its protected local configuration file", 
   });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Protected staging configuration file is required/);
+});
+
+test("Vercel loads production Supabase settings from environment variables", () => {
+  const environment = {
+    ...process.env,
+    VERCEL: "1",
+    HMS_ENVIRONMENT: "production",
+    SUPABASE_URL: "https://nqjoihomdalfswoidzme.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "test-only-service-role-key"
+  };
+  delete environment.LOCALAPPDATA;
+
+  const result = loadWith(environment, "require('./supabase.js').getSupabaseClient()");
+  assert.equal(result.status, 0, result.stderr);
 });

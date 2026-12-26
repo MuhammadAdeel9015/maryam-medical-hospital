@@ -14,6 +14,8 @@ function loadEnvironmentConfig() {
     throw new Error("HMS_ENVIRONMENT must be production or staging");
   }
 
+  if (process.env.VERCEL === "1") return;
+
   if (selectedEnvironment === "staging") {
     if (!process.env.LOCALAPPDATA) {
       throw new Error("Protected staging configuration is required");

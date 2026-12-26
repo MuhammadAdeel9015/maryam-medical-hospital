@@ -11,6 +11,10 @@ const { getSupabaseClient } = require("./supabase");
 const app = express();
 const roles = ["Admin", "Doctor", "Receptionist", "Pharmacy Staff"];
 if (process.env.VERCEL === "1") app.set("trust proxy", 1);
+function isProductionEnvironment() {
+  return process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+}
+
 const productionCorsOrigins = new Set(
   String(process.env.CORS_ALLOWED_ORIGINS || "")
     .split(",")
@@ -40,7 +44,7 @@ app.use(cors({
   origin(origin, callback) {
     if (!origin) return callback(null, false);
     const allowed = productionCorsOrigins.has(origin) ||
-      (process.env.NODE_ENV !== "production" && isLocalDevelopmentOrigin(origin));
+      (!isProductionEnvironment() && isLocalDevelopmentOrigin(origin));
     return callback(null, allowed);
   },
   optionsSuccessStatus: 204
@@ -156,10 +160,10 @@ function asyncRoute(handler) {
 }
 
 function jwtSecret() {
-  if (process.env.JWT_SECRET && (process.env.NODE_ENV !== "production" || process.env.JWT_SECRET.length >= 32)) {
+  if (process.env.JWT_SECRET && (!isProductionEnvironment() || process.env.JWT_SECRET.length >= 32)) {
     return process.env.JWT_SECRET;
   }
-  if (process.env.NODE_ENV === "production") {
+  if (isProductionEnvironment()) {
     throw new Error("JWT_SECRET must be configured in production with at least 32 characters");
   }
   return "local-development-secret-do-not-use-in-production";
@@ -401,22 +405,39 @@ function initialize() {
 
       const username = process.env.BOOTSTRAP_ADMIN_USERNAME;
       const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
-      if (process.env.NODE_ENV === "production" && (!username || !password || password.length < 12)) {
-        throw new Error("Set BOOTSTRAP_ADMIN_USERNAME and a BOOTSTRAP_ADMIN_PASSWORD of at least 12 characters");
-      }
       if (username || password) {
-        if (!username || !password || password.length < 12) {
-          throw new Error("Set both bootstrap administrator variables and use a password of at least 12 characters");
+        if (!username || !username.trim() || !password || password.length < 12) {
+          throw new Error("Set both bootstrap administrator variables, use a non-empty username, and use a password of at least 12 characters");
         }
-        if (!(await findUserByUsername(username.trim()))) {
-          await callRpc("create_app_user", {
-            p_legacy_id: newLegacyId("U"),
-            p_username: username.trim(),
-            p_password_hash: await bcrypt.hash(password, 10),
-            p_role: "Admin",
-            p_doctor_id: null
-          });
+      }
+
+      const { data: administrators, error: administratorError } = await client
+        .from("app_users")
+        .select("id")
+        .eq("role", "Admin")
+        .limit(1);
+      if (administratorError) {
+        throw databaseError(administratorError, "Unable to check for an existing administrator");
+      }
+
+      if (!administrators || administrators.length === 0) {
+        if (!username || !password) {
+          if (isProductionEnvironment()) {
+            throw new Error("No administrator exists; configure both bootstrap administrator variables");
+          }
+          return;
         }
+        const existingUser = await findUserByUsername(username.trim());
+        if (existingUser) {
+          throw new Error("Bootstrap username already exists and is not an administrator");
+        }
+        await callRpc("create_app_user", {
+          p_legacy_id: newLegacyId("U"),
+          p_username: username.trim(),
+          p_password_hash: await bcrypt.hash(password, 10),
+          p_role: "Admin",
+          p_doctor_id: null
+        });
       }
     })().catch(error => {
       initialization = null;
