@@ -274,6 +274,27 @@ async function getPatient(row) {
   return mapPatient(row, history);
 }
 
+async function assignedPatientIds(doctorDbId) {
+  if (!doctorDbId) return [];
+  const appointments = await fetchRows(
+    "appointments",
+    "patient_id",
+    query => query.eq("doctor_id", doctorDbId)
+  );
+  return [...new Set(appointments.map(row => row.patient_id).filter(Boolean))];
+}
+
+async function patientAssignedToDoctor(patientDbId, doctorDbId) {
+  if (!doctorDbId) return false;
+  const result = await db().from("appointments")
+    .select("id")
+    .eq("doctor_id", doctorDbId)
+    .eq("patient_id", patientDbId)
+    .limit(1)
+    .maybeSingle();
+  return Boolean(unwrap(result, "Unable to verify patient assignment"));
+}
+
 async function patientById(id) {
   return getPatient(await rowByApiId("patients", id));
 }
@@ -547,7 +568,9 @@ app.get("/api/auth/me", auth, (req, res) => {
 app.get("/api/dashboard", auth, allow(...roles), asyncRoute(async (req, res) => {
   const today = new Date().toISOString().slice(0, 10);
   const [totalPatients, totalDoctors, todayCount, totalAppointments, totalMedicines, activeMedicines, salesRows, totalInvoices, todayRows] = await Promise.all([
-    countRows("patients"),
+    req.user.role === "Doctor"
+      ? assignedPatientIds(req.user.doctorDbId).then(patientIds => patientIds.length)
+      : countRows("patients"),
     countRows("doctors", query => query.eq("active", true)),
     countRows("appointments", query => query.eq("appointment_date", today)),
     countRows("appointments"),
@@ -637,7 +660,17 @@ app.put("/api/doctors/:id", auth, allow("Admin"), asyncRoute(async (req, res) =>
 app.get("/api/patients", auth, allow("Admin", "Doctor", "Receptionist", "Pharmacy Staff"), asyncRoute(async (req, res) => {
   const search = String(req.query.search || "").toLowerCase();
   const pharmacyView = req.user.role === "Pharmacy Staff";
-  let patients = await fetchRows("patients", pharmacyView ? "id,legacy_id,name" : undefined);
+  let patients;
+  if (req.user.role === "Doctor") {
+    const patientIds = await assignedPatientIds(req.user.doctorDbId);
+    patients = [];
+    for (let offset = 0; offset < patientIds.length; offset += 500) {
+      const batch = patientIds.slice(offset, offset + 500);
+      patients.push(...await fetchRows("patients", undefined, query => query.in("id", batch)));
+    }
+  } else {
+    patients = await fetchRows("patients", pharmacyView ? "id,legacy_id,name" : undefined);
+  }
   if (search) {
     patients = patients.filter(patient =>
       patient.name.toLowerCase().includes(search) ||
@@ -710,6 +743,12 @@ app.put("/api/patients/:id", auth, allow("Admin", "Receptionist"), asyncRoute(as
 app.post("/api/patients/:id/history", auth, allow("Admin", "Doctor", "Receptionist"), asyncRoute(async (req, res) => {
   const patient = await rowByApiId("patients", req.params.id);
   if (!patient) return res.status(404).json({ message: "Patient not found" });
+  if (
+    req.user.role === "Doctor" &&
+    !await patientAssignedToDoctor(patient.id, req.user.doctorDbId)
+  ) {
+    return res.status(403).json({ message: "Doctors can only access assigned patients" });
+  }
   if (!requireFields([req.body.note])) return res.status(400).json({ message: "Medical note required" });
   await insertRow("medical_notes", {
     patient_id: patient.id,
