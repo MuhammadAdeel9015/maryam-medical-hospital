@@ -1,0 +1,39 @@
+name: Staging Security CI
+
+on:
+  push:
+    branches:
+      - staging-security
+  pull_request:
+    branches:
+      - staging-security
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-security-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Syntax checks
+        run: npm run check
+
+      - name: Unit and route tests
+        run: npm test
