@@ -53,3 +53,76 @@ test("Vercel loads production Supabase settings from environment variables", () 
   const result = loadWith(environment, "require('./supabase.js').getSupabaseClient()");
   assert.equal(result.status, 0, result.stderr);
 });
+
+test("request-scoped actor assertion reaches only that RPC client request", () => {
+  const source = `
+    const requests = [];
+    global.fetch = async (url, options) => {
+      requests.push(options.headers);
+      return new Response(JSON.stringify({ data: null }), {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      });
+    };
+    const { getSupabaseClient } = require("./supabase.js");
+    (async () => {
+      const signed = getSupabaseClient({
+        "X-HMS-Actor-Assertion": "test-assertion-token"
+      });
+      await signed.rpc("signed_test_rpc", {});
+      const ordinary = getSupabaseClient();
+      await ordinary.rpc("ordinary_test_rpc", {});
+      process.stdout.write(JSON.stringify(requests));
+    })().catch(error => {
+      process.stderr.write(error.stack || String(error));
+      process.exitCode = 1;
+    });
+  `;
+  const environment = {
+    ...process.env,
+    VERCEL: "1",
+    HMS_ENVIRONMENT: "production",
+    SUPABASE_URL: "https://nqjoihomdalfswoidzme.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "test-only-service-role-key"
+  };
+  delete environment.LOCALAPPDATA;
+
+  const result = loadWith(environment, source);
+  assert.equal(result.status, 0, result.stderr);
+  const requests = JSON.parse(result.stdout);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0]["X-HMS-Actor-Assertion"], "test-assertion-token");
+  assert.equal(requests[1]["X-HMS-Actor-Assertion"], undefined);
+});
+
+test("request-scoped Supabase client rejects unexpected or missing assertion headers", () => {
+  const source = `
+    const { getSupabaseClient } = require("./supabase.js");
+    for (const headers of [
+      {},
+      { "X-HMS-Actor-Assertion": "" },
+      { "X-HMS-Actor-Assertion": "token", Authorization: "Bearer forged" }
+    ]) {
+      try {
+        getSupabaseClient(headers);
+        process.exitCode = 1;
+      } catch (error) {
+        if (!/Invalid request-scoped Supabase headers/.test(error.message)) {
+          process.stderr.write(error.stack || String(error));
+          process.exitCode = 1;
+        }
+      }
+    }
+  `;
+  const environment = {
+    ...process.env,
+    VERCEL: "1",
+    HMS_ENVIRONMENT: "production",
+    SUPABASE_URL: "https://nqjoihomdalfswoidzme.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "test-only-service-role-key"
+  };
+  delete environment.LOCALAPPDATA;
+
+  const result = loadWith(environment, source);
+  assert.equal(result.status, 0, result.stderr);
+});
