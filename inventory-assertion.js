@@ -56,6 +56,47 @@ function sha256Canonical(value) {
   return crypto.createHash("sha256").update(canonicalize(value), "utf8").digest("hex");
 }
 
+function createAssertionPayload({
+  actorUserId,
+  operation,
+  args,
+  kid,
+  ttlSeconds = 60,
+  nowSeconds = Math.floor(Date.now() / 1000),
+  nonce = crypto.randomUUID()
+}) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (typeof actorUserId !== "string" || !uuidPattern.test(actorUserId)) {
+    throw new TypeError("A valid authenticated actor UUID is required");
+  }
+  if (typeof operation !== "string" || !/^[a-z][a-z0-9_]{0,62}$/.test(operation)) {
+    throw new TypeError("A valid RPC operation name is required");
+  }
+  if (typeof kid !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(kid)) {
+    throw new TypeError("A valid signing key identifier is required");
+  }
+  if (!Number.isSafeInteger(nowSeconds) || nowSeconds < 1) {
+    throw new TypeError("Assertion issue time must be a positive integer");
+  }
+  if (!Number.isSafeInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > 120) {
+    throw new TypeError("Assertion TTL must be between 1 and 120 seconds");
+  }
+  if (typeof nonce !== "string" || !uuidPattern.test(nonce)) {
+    throw new TypeError("Assertion nonce must be a UUID");
+  }
+
+  return {
+    v: 1,
+    kid,
+    sub: actorUserId,
+    op: operation,
+    args_hash: sha256Canonical(args),
+    jti: nonce,
+    iat: nowSeconds,
+    exp: nowSeconds + ttlSeconds
+  };
+}
+
 function signAssertion(payload, secret) {
   if (typeof secret !== "string" || Buffer.byteLength(secret, "utf8") < 32) {
     throw new Error("HMS inventory signing secret must contain at least 32 bytes");
@@ -87,4 +128,4 @@ function verifyAssertion(token, secret) {
   }
 }
 
-module.exports = { canonicalize, sha256Canonical, signAssertion, verifyAssertion };
+module.exports = { canonicalize, sha256Canonical, createAssertionPayload, signAssertion, verifyAssertion };
