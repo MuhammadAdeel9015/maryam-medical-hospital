@@ -3,25 +3,53 @@
 const crypto = require("crypto");
 
 function canonicalize(value) {
-  if (value === null || typeof value === "string" || typeof value === "boolean") {
-    return JSON.stringify(value);
+  const ancestors = new Set();
+
+  function encode(current) {
+    if (current === null || typeof current === "string" || typeof current === "boolean") {
+      return JSON.stringify(current);
+    }
+    if (typeof current === "number") {
+      if (!Number.isFinite(current)) throw new TypeError("Canonical JSON does not allow non-finite numbers");
+      return JSON.stringify(Object.is(current, -0) ? 0 : current);
+    }
+    if (Array.isArray(current)) {
+      if (ancestors.has(current)) throw new TypeError("Canonical JSON does not allow circular values");
+      ancestors.add(current);
+      const values = [];
+      for (let index = 0; index < current.length; index++) {
+        if (!Object.prototype.hasOwnProperty.call(current, index) || current[index] === undefined) {
+          throw new TypeError("Canonical JSON does not allow sparse or undefined array values");
+        }
+        values.push(encode(current[index]));
+      }
+      ancestors.delete(current);
+      return "[" + values.join(",") + "]";
+    }
+    if (typeof current === "object") {
+      const prototype = Object.getPrototypeOf(current);
+      if (prototype !== Object.prototype && prototype !== null) {
+        throw new TypeError("Canonical JSON only accepts plain objects");
+      }
+      if (ancestors.has(current)) throw new TypeError("Canonical JSON does not allow circular values");
+      if (Object.getOwnPropertySymbols(current).length) {
+        throw new TypeError("Canonical JSON does not allow symbol keys");
+      }
+      ancestors.add(current);
+      const keys = Object.keys(current).sort();
+      const result = keys.map(key => {
+        if (current[key] === undefined) {
+          throw new TypeError("Canonical JSON does not allow undefined object values");
+        }
+        return JSON.stringify(key) + ":" + encode(current[key]);
+      });
+      ancestors.delete(current);
+      return "{" + result.join(",") + "}";
+    }
+    throw new TypeError("Unsupported value in canonical JSON");
   }
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new TypeError("Canonical JSON does not allow non-finite numbers");
-    return JSON.stringify(Object.is(value, -0) ? 0 : value);
-  }
-  if (Array.isArray(value)) return "[" + value.map(item => {
-    if (item === undefined) throw new TypeError("Canonical JSON does not allow undefined array values");
-    return canonicalize(item);
-  }).join(",") + "]";
-  if (typeof value === "object") {
-    const keys = Object.keys(value).sort();
-    return "{" + keys.map(key => {
-      if (value[key] === undefined) throw new TypeError("Canonical JSON does not allow undefined object values");
-      return JSON.stringify(key) + ":" + canonicalize(value[key]);
-    }).join(",") + "}";
-  }
-  throw new TypeError("Unsupported value in canonical JSON");
+
+  return encode(value);
 }
 
 function sha256Canonical(value) {
@@ -50,8 +78,9 @@ function verifyAssertion(token, secret) {
   }
   if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
   try {
-    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    if (canonicalize(payload) !== Buffer.from(parts[0], "base64url").toString("utf8")) return null;
+    const decoded = Buffer.from(parts[0], "base64url").toString("utf8");
+    const payload = JSON.parse(decoded);
+    if (canonicalize(payload) !== decoded) return null;
     return payload;
   } catch (_) {
     return null;
