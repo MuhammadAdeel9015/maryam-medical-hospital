@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { canonicalize, sha256Canonical, signAssertion, verifyAssertion } = require("../inventory-assertion");
+const { canonicalize, sha256Canonical, createAssertionPayload, signAssertion, verifyAssertion } = require("../inventory-assertion");
 
 const secret = "test-only-secret-with-at-least-32-bytes-long";
 
@@ -34,6 +34,43 @@ test("canonical JSON rejects non-plain objects, symbol keys and circular values"
   const circular = {};
   circular.self = circular;
   assert.throws(() => canonicalize(circular), /circular/);
+});
+
+test("assertion payload binds actor, RPC name, canonical args, nonce and short expiry", () => {
+  const payload = createAssertionPayload({
+    actorUserId: "123e4567-e89b-42d3-a456-426614174000",
+    operation: "record_medicine_sale",
+    args: { p_quantity: 2, p_medicine_id: "m1" },
+    kid: "staging-v1",
+    ttlSeconds: 45,
+    nowSeconds: 1000,
+    nonce: "123e4567-e89b-42d3-a456-426614174001"
+  });
+  assert.deepEqual(payload, {
+    v: 1,
+    kid: "staging-v1",
+    sub: "123e4567-e89b-42d3-a456-426614174000",
+    op: "record_medicine_sale",
+    args_hash: sha256Canonical({ p_medicine_id: "m1", p_quantity: 2 }),
+    jti: "123e4567-e89b-42d3-a456-426614174001",
+    iat: 1000,
+    exp: 1045
+  });
+});
+
+test("assertion payload rejects invalid actor, operation, TTL and nonce", () => {
+  const base = {
+    actorUserId: "123e4567-e89b-42d3-a456-426614174000",
+    operation: "record_medicine_sale",
+    args: {},
+    kid: "staging-v1",
+    nowSeconds: 1000,
+    nonce: "123e4567-e89b-42d3-a456-426614174001"
+  };
+  assert.throws(() => createAssertionPayload({ ...base, actorUserId: "admin" }), /actor UUID/);
+  assert.throws(() => createAssertionPayload({ ...base, operation: "bad operation" }), /operation name/);
+  assert.throws(() => createAssertionPayload({ ...base, ttlSeconds: 121 }), /TTL/);
+  assert.throws(() => createAssertionPayload({ ...base, nonce: "not-a-uuid" }), /nonce/);
 });
 
 test("HMAC assertion round-trips and rejects a modified signature", () => {
