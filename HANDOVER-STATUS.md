@@ -44,5 +44,19 @@
 5. Apply the reviewed migration to staging only after explicit approval and provision secrets through a protected secret store. Do not put secrets in Git, SQL source, logs, or frontend variables.
 6. Only after staging passes, prepare a separate production change plan and obtain explicit approval. Do not promote the staging baseline or staging secrets to production.
 
+
+## Latest staging audit update (reported by the Supabase-connected session)
+- Staging identity was reported as confirmed: `maryam-hospital-staging`, ref `iqjhfujkydczrfsarnth`, status `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- The later audit reported baseline `maryam_hms_staging_baseline_v1`, 11 public tables with RLS enabled and zero public policies, one active Admin (one total user), and no `inventory_owner` role or `inventory_private` schema.
+- It confirmed the existing sales AFTER INSERT trigger is enabled and must remain the sole stock-deduction mechanism.
+- It again reported broad `service_role` table writes and Vault schema/secret-read/secret-management access; these require a carefully scoped review before any privilege changes.
+- The staging session reported that the one-time Admin bootstrap latch must start closed because an Admin already exists. Do not create another initial Admin.
+- These are findings reported by the connected Supabase session; this repository session has not independently re-queried the database.
+
+## Current GitHub task document
+- `supabase/SUPABASE-STAGING-SECURITY-TASK.md` contains the detailed migration, implementation, approval, and test contract for the Supabase session.
+- `.env.example` now documents placeholders for `HMS_INVENTORY_HMAC_SECRET`, `HMS_INVENTORY_SIGNING_KID`, and `HMS_INVENTORY_ASSERTION_TTL_SECONDS`. No secret values are committed.
+- Latest commits must pass CI before being treated as verified. The earlier successful CI run does not cover these newest commits.
+
 ## Handover warning
 The successful CI run proves the committed Node syntax/unit/route tests pass. It does **not** prove that the database security migration is deployed or that production is ready. Treat the security work as in progress until the release blockers above are closed.
