@@ -60,7 +60,7 @@ function isAllowedUrl(url) {
 
 loadEnvironmentConfig();
 
-function getSupabaseClient() {
+function getSupabaseClient(requestHeaders) {
   const url = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -71,14 +71,33 @@ function getSupabaseClient() {
     throw new Error("SUPABASE_URL does not match the selected hospital environment");
   }
 
+  const options = {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false
+    }
+  };
+
+  if (requestHeaders !== undefined) {
+    if (
+      !requestHeaders ||
+      typeof requestHeaders !== "object" ||
+      Array.isArray(requestHeaders) ||
+      Object.keys(requestHeaders).length !== 1 ||
+      typeof requestHeaders["X-HMS-Actor-Assertion"] !== "string" ||
+      !requestHeaders["X-HMS-Actor-Assertion"]
+    ) {
+      throw new Error("Invalid request-scoped Supabase headers");
+    }
+
+    // Never mutate the shared client: concurrent requests must not share actor assertions.
+    options.global = { headers: requestHeaders };
+    return createClient(environments[selectedEnvironment], serviceRoleKey, options);
+  }
+
   if (!client) {
-    client = createClient(environments[selectedEnvironment], serviceRoleKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-        detectSessionInUrl: false
-      }
-    });
+    client = createClient(environments[selectedEnvironment], serviceRoleKey, options);
   }
 
   return client;
