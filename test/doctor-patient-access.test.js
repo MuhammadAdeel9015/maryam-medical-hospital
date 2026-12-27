@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "doctor-patient-access-tests-only-secret";
+process.env.HMS_INVENTORY_HMAC_SECRET = "test-only-hmac-secret-32-bytes-minimum";
 
 let activeClient;
 const supabasePath = require.resolve("../supabase.js");
