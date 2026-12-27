@@ -7,6 +7,7 @@ const jwt = require("jsonwebtoken");
 const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
 const { getSupabaseClient } = require("./supabase");
+const { buildAssertion } = require("./security/inventory-assertion");
 
 const app = express();
 const roles = ["Admin", "Doctor", "Receptionist", "Pharmacy Staff"];
@@ -431,13 +432,7 @@ function initialize() {
         if (existingUser) {
           throw new Error("Bootstrap username already exists and is not an administrator");
         }
-        await callRpc("create_app_user", {
-          p_legacy_id: newLegacyId("U"),
-          p_username: username.trim(),
-          p_password_hash: await bcrypt.hash(password, 10),
-          p_role: "Admin",
-          p_doctor_id: null
-        });
+        throw new Error("Unsigned administrator bootstrap is disabled; use the approved one-time staging bootstrap procedure");
       }
     })().catch(error => {
       initialization = null;
@@ -521,6 +516,39 @@ function medicineInput(body) {
 
 async function callRpc(name, args) {
   const result = await db().rpc(name, args);
+  if (result.error) throw databaseError(result.error, "Database operation failed");
+  return Array.isArray(result.data) ? result.data[0] : result.data;
+}
+
+const signedRpcRoles = {
+  create_app_user: ["Admin"],
+  set_app_user_status: ["Admin"],
+  create_medicine: ["Admin", "Pharmacy Staff"],
+  update_medicine: ["Admin", "Pharmacy Staff"],
+  adjust_medicine_stock: ["Admin", "Pharmacy Staff"],
+  record_medicine_sale: ["Admin", "Pharmacy Staff"]
+};
+
+async function callSignedRpc(name, args, user) {
+  const allowedRoles = signedRpcRoles[name];
+  if (!allowedRoles || !user || !isUuid(user.dbId) || !allowedRoles.includes(user.role)) {
+    const error = new Error("Permission denied");
+    error.status = 403;
+    throw error;
+  }
+  const secret = process.env.HMS_INVENTORY_HMAC_SECRET;
+  if (!secret || Buffer.byteLength(secret, "utf8") < 32) {
+    throw new Error("Inventory assertion signing is not configured on this backend");
+  }
+  const assertion = buildAssertion({
+    actorUserId: user.dbId,
+    operation: name,
+    args,
+    secret,
+    ttlSeconds: 45
+  });
+  const client = getSupabaseClient({ "X-HMS-Actor-Assertion": assertion });
+  const result = await client.rpc(name, args);
   if (result.error) throw databaseError(result.error, "Database operation failed");
   return Array.isArray(result.data) ? result.data[0] : result.data;
 }
@@ -862,7 +890,7 @@ app.get("/api/medicines", auth, allow("Admin", "Pharmacy Staff"), asyncRoute(asy
 
 app.post("/api/medicines", auth, allow("Admin", "Pharmacy Staff"), asyncRoute(async (req, res) => {
   if (!medicineInput(req.body)) return res.status(400).json({ message: "Valid medicine name, category, price, stock and threshold are required" });
-  const medicine = await callRpc("create_medicine", {
+  const medicine = await callSignedRpc("create_medicine", {
     p_legacy_id: newLegacyId("M"),
     p_name: req.body.name.trim(),
     p_category: req.body.category.trim(),
@@ -870,7 +898,7 @@ app.post("/api/medicines", auth, allow("Admin", "Pharmacy Staff"), asyncRoute(as
     p_stock: Number(req.body.stock),
     p_low_stock_threshold: Number(req.body.threshold === undefined ? 10 : req.body.threshold),
     p_actor_user_id: req.user.dbId
-  });
+  }, req.user);
   return res.status(201).json(mapMedicine(medicine));
 }));
 
@@ -891,11 +919,11 @@ app.put("/api/medicines/:id", auth, allow("Admin", "Pharmacy Staff"), asyncRoute
     ...(req.body.stock === undefined ? {} : { stock: Number(req.body.stock) }),
     ...(req.body.threshold === undefined ? {} : { low_stock_threshold: Number(req.body.threshold) })
   };
-  const medicine = await callRpc("update_medicine", {
+  const medicine = await callSignedRpc("update_medicine", {
     p_medicine_id: current.id,
     p_updates: updates,
     p_actor_user_id: req.user.dbId
-  });
+  }, req.user);
   return res.json(mapMedicine(medicine));
 }));
 
@@ -904,11 +932,11 @@ app.patch("/api/medicines/:id/stock", auth, allow("Admin", "Pharmacy Staff"), as
   const quantity = Number(req.body.quantity);
   if (!medicine) return res.status(404).json({ message: "Medicine not found" });
   if (!Number.isInteger(quantity) || quantity < 0) return res.status(400).json({ message: "Invalid stock quantity" });
-  const updated = await callRpc("update_medicine", {
+  const updated = await callSignedRpc("update_medicine", {
     p_medicine_id: medicine.id,
     p_updates: { stock: quantity },
     p_actor_user_id: req.user.dbId
-  });
+  }, req.user);
   return res.json(mapMedicine(updated));
 }));
 
@@ -924,11 +952,11 @@ app.post("/api/inventory/adjustments", auth, allow("Admin", "Pharmacy Staff"), a
   if (!Number.isInteger(quantity) || quantity <= 0) {
     return res.status(400).json({ message: "Adjustment quantity must be a positive whole number" });
   }
-  const updated = await callRpc("adjust_medicine_stock", {
+  const updated = await callSignedRpc("adjust_medicine_stock", {
     p_medicine_id: medicineId.id,
     p_quantity: quantity,
     p_actor_user_id: req.user.dbId
-  });
+  }, req.user);
   return res.status(201).json({ medicine: mapMedicine(updated), added: quantity });
 }));
 
@@ -958,14 +986,14 @@ app.post("/api/sales", auth, allow("Admin", "Pharmacy Staff"), asyncRoute(async 
       return res.status(400).json({ message: "Select a completed appointment for this patient" });
     }
   }
-  const sale = await callRpc("record_medicine_sale", {
+  const sale = await callSignedRpc("record_medicine_sale", {
     p_patient_id: patient.id,
     p_medicine_id: medicine.id,
     p_quantity: qty,
     p_appointment_id: appointment ? appointment.id : null,
     p_legacy_id: newLegacyId("S"),
     p_actor_user_id: req.user.dbId
-  });
+  }, req.user);
   return res.status(201).json(await saleByUuid(sale.id));
 }));
 
@@ -1024,13 +1052,13 @@ app.post("/api/users", auth, allow("Admin"), asyncRoute(async (req, res) => {
     if (!doctor || !doctor.active) return res.status(400).json({ message: "Select a valid active doctor" });
   }
   try {
-    const user = await callRpc("create_app_user", {
+    const user = await callSignedRpc("create_app_user", {
       p_legacy_id: newLegacyId("U"),
       p_username: normalizedUsername,
       p_password_hash: await bcrypt.hash(password, 10),
       p_role: role,
       p_doctor_id: doctor ? doctor.id : null
-    });
+    }, req.user);
     return res.status(201).json(publicUser(user));
   } catch (error) {
     throw pgConflict(error, "Username already exists");
@@ -1042,10 +1070,16 @@ app.patch("/api/users/:id/status", auth, allow("Admin"), asyncRoute(async (req, 
   if (!user) return res.status(404).json({ message: "User not found" });
   if (user.id === req.user.dbId) return res.status(400).json({ message: "You cannot deactivate your own account" });
   if (typeof req.body.active !== "boolean") return res.status(400).json({ message: "Active must be true or false" });
-  const result = await db().from("app_users")
-    .update({ active: req.body.active, updated_at: new Date().toISOString() })
-    .eq("id", user.id).select("*").single();
-  return res.json(publicUser(unwrap(result, "Unable to update user status")));
+  const updated = await callSignedRpc("set_app_user_status", {
+    p_target_user_id: user.id,
+    p_active: req.body.active
+  }, req.user);
+  return res.json({
+    id: updated.id,
+    username: updated.username,
+    role: updated.role,
+    active: updated.active
+  });
 }));
 
 app.get("/api/reports", auth, allow("Admin"), asyncRoute(async (req, res) => {
