@@ -104,6 +104,7 @@ function databaseError(error, message, status) {
     INVALID_SALE_APPOINTMENT: [400, "Select a completed appointment for this patient"],
     INVALID_SALE_QUANTITY: [400, "Valid patient, medicine and positive quantity required"],
     INVALID_STOCK_ACTOR: [403, "Permission denied"],
+    INVALID_USER_ACTOR: [403, "Permission denied"],
     INVALID_SALE_ACTOR: [403, "Permission denied"],
     INVOICE_ALREADY_EXISTS: [409, "Invoice already exists"],
     CONSULTATION_FEE_NOT_CONFIGURED: [409, "Consultation fee is not configured; invoice cannot be finalized"],
@@ -113,7 +114,7 @@ function databaseError(error, message, status) {
     USERNAME_ALREADY_EXISTS: [409, "Username already exists"]
   };
   const mapped = error && mappedRpcErrors[error.message];
-  const mappedStatus = status || (error && error.code === "23505" ? 409 : mapped && mapped[0]) || 500;
+  const mappedStatus = status || (error && error.code === "23505" ? 409 : error && error.code === "28000" ? 401 : mapped && mapped[0]) || 500;
   const mappedMessage = mapped ? mapped[1] : message;
   const safeError = new Error(mappedMessage || "Database request failed");
   safeError.status = mappedStatus;
