@@ -58,7 +58,7 @@ test("request-scoped actor assertion reaches only that RPC client request", () =
   const source = `
     const requests = [];
     global.fetch = async (url, options) => {
-      requests.push(options.headers);
+      requests.push(Object.fromEntries(new Headers(options.headers).entries()));
       return new Response(JSON.stringify({ data: null }), {
         status: 200,
         headers: { "content-type": "application/json" }
