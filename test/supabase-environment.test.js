@@ -91,8 +91,8 @@ test("request-scoped actor assertion reaches only that RPC client request", () =
   assert.equal(result.status, 0, result.stderr);
   const requests = JSON.parse(result.stdout);
   assert.equal(requests.length, 2);
-  assert.equal(requests[0]["X-HMS-Actor-Assertion"], "test-assertion-token");
-  assert.equal(requests[1]["X-HMS-Actor-Assertion"], undefined);
+  assert.equal(requests[0]["x-hms-actor-assertion"], "test-assertion-token");
+  assert.equal(requests[1]["x-hms-actor-assertion"], undefined);
 });
 
 test("request-scoped Supabase client rejects unexpected or missing assertion headers", () => {
